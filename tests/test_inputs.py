@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pydantic import ValidationError
 
-from src.config import has_api_key
+from src.config import api_key, has_api_key, is_valid_key, normalize_key
 from src.prompts import CATEGORY_HANDLERS, TRIAGE_PROMPT
 from src.schemas import CATEGORIES, TicketAnalysis
 from src.tools import (
@@ -110,6 +110,25 @@ def run_offline() -> bool:
     checks.append(("Late fee is capped at 150", '"late_fee": 150.0' in calculate_late_fee.invoke({"balance": 900, "days_late": 99})))
     checks.append(("Policy lookup is keyword-based", "late fee" in policy_hint("my fee payment").lower()))
     checks.append(("Policy tool returns handbook text", len(get_university_policy.invoke("exam")) > 50))
+    checks.append(
+        (
+            "AQ keys are accepted",
+            is_valid_key("AQ.DUMMYKEYDUMMYKEYDUMMYKEYDUMMYKEYDUMMYKEYDUMMYKEYDUMMY"),
+        )
+    )
+    checks.append(
+        (
+            "AIza keys are accepted",
+            is_valid_key("AIzaSyDUMMYKEYDUMMYKEYDUMMYKEYDUMMYKEY"),
+        )
+    )
+    checks.append(
+        (
+            "A duplicated paste is repaired",
+            normalize_key("AQ.ABC123AQ.ABC123") == "AQ.ABC123",
+        )
+    )
+    checks.append(("Placeholder keys are rejected", not is_valid_key("AQ.your_key_here")))
 
     print("OFFLINE CHECKS")
     print("-" * 62)
@@ -126,7 +145,8 @@ def run_online(include_agent: bool = False) -> bool:
     from src.chains import batch_analyze, explain
 
     texts = [item["text"] for item in SAMPLE_TICKETS]
-    analyses = batch_analyze(texts)
+    key = api_key()
+    analyses = batch_analyze(texts, key=key)
 
     print("ONLINE BATCH RESULTS")
     print("-" * 100)
@@ -143,7 +163,7 @@ def run_online(include_agent: bool = False) -> bool:
     print(f"Category agreement: {matches}/{len(SAMPLE_TICKETS)}")
     print(f"Summary example: {analyses[0].summary}")
 
-    routed = explain(texts[0])
+    routed = explain(texts[0], key=key)
     print("\nROUTED RESPONSE (first ticket)")
     print("-" * 100)
     print(routed["analysis"].model_dump_json(indent=2))
@@ -152,7 +172,7 @@ def run_online(include_agent: bool = False) -> bool:
     if include_agent:
         print("\nAGENT TOOL RUN")
         print("-" * 100)
-        result = get_agent().invoke(
+        result = get_agent(key=key).invoke(
             {"messages": [("user", "What is the fee balance of STU-1002 and what policy applies?")]},
             config={"configurable": {"thread_id": "test_thread"}},
         )
@@ -172,7 +192,12 @@ def main() -> None:
     if args.offline:
         ok = run_offline()
     elif args.online or has_api_key():
-        ok = run_online(include_agent=args.agent)
+        try:
+            ok = run_online(include_agent=args.agent)
+        except Exception as error:
+            print(f"Online test failed: {error}")
+            print("Check that your AQ. key is active, unrestricted to the Gemini API, and from the same project as AI Studio.")
+            ok = False
     else:
         print("No GOOGLE_API_KEY found - running offline checks only.")
         print("Add a key to .env to enable the online batch test.\n")
