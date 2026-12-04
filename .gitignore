@@ -1,0 +1,29 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Streamlit / IDE / OS
+.streamlit/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Course reference material (provided locally, not project source)
+Class_contents/
+
+# LMS-only artifacts (stay out of the GitHub repository)
+submission/
+*.zip
+
+# Logs
+*.log
