@@ -16,6 +16,18 @@ load_dotenv()
 DEFAULT_MODEL = "gemini-2.5-flash"
 
 
+def is_valid_key(key: str | None) -> bool:
+    """Ignore empty values and untouched placeholders from .env.example."""
+    if not key:
+        return False
+    value = key.strip().lower()
+    return not (
+        value.startswith("your_")
+        or "your_key" in value
+        or value.startswith("<")
+    )
+
+
 def api_key() -> str | None:
     """Return the current user's key (Streamlit session first, then .env)."""
     try:
@@ -24,12 +36,13 @@ def api_key() -> str | None:
 
         if get_script_run_ctx() is not None:
             session_key = st.session_state.get("api_key")
-            if session_key:
-                return session_key
+            if is_valid_key(session_key):
+                return session_key.strip()
     except Exception:
         # Not running inside Streamlit (tests and scripts) - fall back to env.
         pass
-    return os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+    env_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+    return env_key.strip() if is_valid_key(env_key) else None
 
 
 def has_api_key() -> bool:
