@@ -16,6 +16,7 @@ from pydantic import ValidationError
 
 from src.config import DEPRECATED_MODELS, api_key, has_api_key, is_valid_key, normalize_key
 from src.errors import friendly_error
+from src.text import to_text
 from src.prompts import CATEGORY_HANDLERS, TRIAGE_PROMPT
 from src.schemas import CATEGORIES, TicketAnalysis
 from src.tools import (
@@ -138,6 +139,21 @@ def run_offline() -> bool:
     )
     checks.append(
         (
+            "Gemini text blocks become plain text",
+            to_text(
+                [
+                    {
+                        "type": "text",
+                        "text": "Hello from the agent.",
+                        "extras": {"signature": "ignored"},
+                    }
+                ]
+            )
+            == "Hello from the agent.",
+        )
+    )
+    checks.append(
+        (
             "403 error explains API enabling",
             "Enable 'Generative Language API'" in friendly_error(Exception("403 PERMISSION_DENIED")),
         )
@@ -154,7 +170,7 @@ def run_offline() -> bool:
 
 def run_online(include_agent: bool = False) -> bool:
     """Run the real chains over all sample inputs and report the results."""
-    from src.agent import get_agent, used_tools
+    from src.agent import get_agent, last_agent_text, used_tools
     from src.chains import batch_analyze, explain
 
     texts = [item["text"] for item in SAMPLE_TICKETS]
@@ -190,7 +206,7 @@ def run_online(include_agent: bool = False) -> bool:
             config={"configurable": {"thread_id": "test_thread"}},
         )
         print("Tools used:", used_tools(result))
-        print(result["messages"][-1].content)
+        print(last_agent_text(result))
 
     return True
 
