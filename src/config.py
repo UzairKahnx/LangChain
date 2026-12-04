@@ -16,16 +16,36 @@ load_dotenv()
 DEFAULT_MODEL = "gemini-2.5-flash"
 
 
-def is_valid_key(key: str | None) -> bool:
-    """Ignore empty values and untouched placeholders from .env.example."""
+def normalize_key(raw: str | None) -> str | None:
+    """Clean a pasted key and repair an accidentally duplicated copy.
+
+    Google AI Studio now issues authorization keys beginning with ``AQ.``
+    (older ones begin with ``AIza``). Both work in ``x-goog-api-key``. A common
+    copy-paste mistake is pasting the same key twice; the second marker is a
+    reliable place to cut.
+    """
+    if not raw:
+        return None
+    key = raw.strip()
+    for marker in ("AQ.", "AIza"):
+        first = key.find(marker)
+        if first == -1:
+            continue
+        second = key.find(marker, first + len(marker))
+        if second != -1:
+            key = key[:second].strip()
+    return key or None
+
+
+def is_valid_key(raw: str | None) -> bool:
+    """Accept AQ. / AIza keys; ignore empty values and .env placeholders."""
+    key = normalize_key(raw)
     if not key:
         return False
-    value = key.strip().lower()
-    return not (
-        value.startswith("your_")
-        or "your_key" in value
-        or value.startswith("<")
-    )
+    lowered = key.lower()
+    if lowered.startswith("your_") or "your_key" in lowered or lowered.startswith("<"):
+        return False
+    return key.startswith("AQ.") or key.startswith("AIza") or len(key) >= 30
 
 
 def api_key() -> str | None:
@@ -37,12 +57,12 @@ def api_key() -> str | None:
         if Runtime.exists():
             session_key = st.session_state.get("api_key")
             if is_valid_key(session_key):
-                return session_key.strip()
+                return normalize_key(session_key)
     except Exception:
         # Not running inside Streamlit (tests and scripts) - fall back to env.
         pass
     env_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
-    return env_key.strip() if is_valid_key(env_key) else None
+    return normalize_key(env_key) if is_valid_key(env_key) else None
 
 
 def has_api_key() -> bool:
@@ -50,8 +70,8 @@ def has_api_key() -> bool:
 
 
 def set_api_key(key: str) -> None:
-    """Set a key for the current process only (used by the Streamlit sidebar)."""
-    os.environ["GOOGLE_API_KEY"] = key.strip()
+    """Set a normalised key for the current process only."""
+    os.environ["GOOGLE_API_KEY"] = normalize_key(key) or ""
 
 
 def model_name() -> str:
@@ -71,16 +91,17 @@ def get_model(temperature: float = 0.3, key: str | None = None):
     """
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-    key = key or api_key()
+    key = normalize_key(key) or api_key()
     if not key:
         raise RuntimeError(
             "GOOGLE_API_KEY is not set. Copy .env.example to .env and paste a free "
-            "key from https://aistudio.google.com/apikey, or enter it in the "
-            "Streamlit sidebar."
+            "key from https://aistudio.google.com/apikey (AQ. or AIza format), or "
+            "enter it on the first Streamlit screen."
         )
 
-    return ChatGoogleGenerativeAI(
-        model=model_name(),
-        temperature=temperature,
-        google_api_key=key,
-    )
+    # gemini-2.5 models use fixed sampling defaults; passing temperature only
+    # produces a warning and is ignored by the API.
+    options = {"model": model_name(), "google_api_key": key}
+    if not model_name().startswith("gemini-2.5"):
+        options["temperature"] = temperature
+    return ChatGoogleGenerativeAI(**options)
