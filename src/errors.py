@@ -25,8 +25,9 @@ def friendly_error(error: Exception) -> str:
         )
     if "404" in text or "NOT_FOUND" in upper:
         return (
-            "Model not found: set GEMINI_MODEL to an available model such as "
-            "gemini-3.8-flash in your local .env file."
+            "Model not found: set GEMINI_MODEL=gemini-3.5-flash-lite in your local "
+            ".env file. Other current options are gemini-3.8-flash and gemini-4-hydrogen. "
+            "Deprecated 2.5 names are auto-upgraded by the app."
         )
     if "429" in text or "RESOURCE_EXHAUSTED" in upper:
         return "Rate limit reached (429): wait a minute and try again."
