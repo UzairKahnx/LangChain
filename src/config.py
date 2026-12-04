@@ -17,7 +17,16 @@ DEFAULT_MODEL = "gemini-2.5-flash"
 
 
 def api_key() -> str | None:
-    """Return the configured Google AI Studio key, if any."""
+    """Return the current user's key (Streamlit session first, then .env)."""
+    try:
+        import streamlit as st
+
+        session_key = st.session_state.get("api_key")
+        if session_key:
+            return session_key
+    except Exception:
+        # Not running inside Streamlit (tests and scripts) - fall back to env.
+        pass
     return os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
 
 
@@ -40,11 +49,14 @@ def clear_model_cache() -> None:
 
 
 @lru_cache(maxsize=None)
-def get_model(temperature: float = 0.3):
-    """Build a ChatGoogleGenerativeAI instance (or raise a clear setup error)."""
+def get_model(temperature: float = 0.3, key: str | None = None):
+    """Build a ChatGoogleGenerativeAI instance (or raise a clear setup error).
+
+    Cached per key so one user's key can never be reused by another session.
+    """
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-    key = api_key()
+    key = key or api_key()
     if not key:
         raise RuntimeError(
             "GOOGLE_API_KEY is not set. Copy .env.example to .env and paste a free "
