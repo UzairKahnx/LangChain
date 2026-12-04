@@ -16,7 +16,7 @@ import streamlit as st
 
 from src.agent import clear_agent_cache, get_agent, used_tools
 from src.chains import batch_analyze, clear_chain_cache, explain
-from src.config import clear_model_cache, has_api_key, model_name
+from src.config import clear_model_cache, has_api_key, is_valid_key, model_name
 
 st.set_page_config(
     page_title="CampusAssist - University Support Desk",
@@ -64,12 +64,13 @@ if not has_api_key():
             help="The key is used only in this browser session.",
         )
         if st.button("Continue to dashboard", type="primary", use_container_width=True):
-            if entered_key and entered_key.strip():
-                st.session_state.api_key = entered_key.strip()
+            candidate = entered_key.strip() if entered_key else ""
+            if is_valid_key(candidate):
+                st.session_state.api_key = candidate
                 reset_caches()
                 st.rerun()
             else:
-                st.warning("Please paste your API key first.")
+                st.warning("Please paste a valid API key first (not the .env.example placeholder).")
     st.caption(
         "Your key stays in this session only. It is never saved to a file, "
         "logged, or uploaded to GitHub."
