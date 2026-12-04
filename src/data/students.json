@@ -1,0 +1,74 @@
+{
+  "STU-1001": {
+    "name": "Demo Student A (synthetic)",
+    "program": "BSc Computer Science",
+    "year": 2,
+    "campus_email": "student.a@demo.northbridge.edu",
+    "fees": {
+      "total_due": 2400.0,
+      "amount_paid": 1800.0,
+      "balance": 600.0,
+      "next_due_date": "2026-12-10",
+      "late_fee_per_day": 5.0
+    },
+    "hostel": {
+      "hall": "Maple Hall",
+      "room": "B-204",
+      "outstanding_dues": 0.0
+    },
+    "scholarship": {
+      "name": "Merit Grant",
+      "status": "Approved",
+      "amount": 500.0,
+      "next_disbursement": "2027-01-15"
+    }
+  },
+  "STU-1002": {
+    "name": "Demo Student B (synthetic)",
+    "program": "BA Economics",
+    "year": 1,
+    "campus_email": "student.b@demo.northbridge.edu",
+    "fees": {
+      "total_due": 1900.0,
+      "amount_paid": 950.0,
+      "balance": 950.0,
+      "next_due_date": "2026-12-05",
+      "late_fee_per_day": 5.0
+    },
+    "hostel": {
+      "hall": "Cedar Hall",
+      "room": "A-110",
+      "outstanding_dues": 120.0
+    },
+    "scholarship": {
+      "name": "Need-Based Aid",
+      "status": "Under review",
+      "amount": 0.0,
+      "next_disbursement": "Not scheduled"
+    }
+  },
+  "STU-1003": {
+    "name": "Demo Student C (synthetic)",
+    "program": "MSc Data Analytics",
+    "year": 1,
+    "campus_email": "student.c@demo.northbridge.edu",
+    "fees": {
+      "total_due": 3100.0,
+      "amount_paid": 3100.0,
+      "balance": 0.0,
+      "next_due_date": "No outstanding instalment",
+      "late_fee_per_day": 5.0
+    },
+    "hostel": {
+      "hall": "Off-campus",
+      "room": "Not applicable",
+      "outstanding_dues": 0.0
+    },
+    "scholarship": {
+      "name": "Research Assistantship",
+      "status": "Active",
+      "amount": 900.0,
+      "next_disbursement": "2027-02-01"
+    }
+  }
+}
