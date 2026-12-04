@@ -20,6 +20,7 @@ from langchain_core.runnables import (
 from .config import api_key, clear_model_cache, get_model
 from .prompts import CATEGORY_HANDLERS, DEFAULT_HANDLER_KEY, TRIAGE_PROMPT
 from .schemas import CATEGORIES, TicketAnalysis
+from .text import to_text
 from .tools import policy_hint
 
 CATEGORY_ONLY_PROMPT = ChatPromptTemplate.from_messages(
@@ -99,7 +100,7 @@ def explain_chain(key: str | None = None):
                 "policy_note": state["policy_note"],
             }
         )
-        return {**state, "routed_response": response}
+        return {**state, "routed_response": to_text(response)}
 
     return prepared | RunnableLambda(attach_routed_response)
 
