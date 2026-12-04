@@ -66,7 +66,9 @@ full dashboard appears. Keys are held per browser session (never written to
 disk) and cached chains are isolated per key, so different users never share a
 model. A developer can skip the gate by putting `GOOGLE_API_KEY` in a local
 `.env`. Use **Change API key** in the sidebar to return to the key screen. To
-use the older free model, add `GEMINI_MODEL=gemini-2.0-flash` to `.env`.
+use the older free model, add `GEMINI_MODEL=gemini-2.0-flash` to `.env`. Both
+new `AQ.` authorization keys and older `AIza` keys are accepted; an accidentally
+duplicated paste is repaired automatically.
 
 ## Testing
 
