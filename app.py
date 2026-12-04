@@ -138,6 +138,7 @@ with triage_tab:
         if not ticket.strip():
             st.warning("Please type a student message first.")
         else:
+            st.session_state.last_result = None
             with st.spinner("Triaging, retrieving policy note and routing..."):
                 try:
                     st.session_state.last_result = explain(ticket.strip(), key=key)
