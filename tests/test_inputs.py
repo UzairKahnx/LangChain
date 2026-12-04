@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pydantic import ValidationError
 
 from src.config import api_key, has_api_key, is_valid_key, normalize_key
+from src.errors import friendly_error
 from src.prompts import CATEGORY_HANDLERS, TRIAGE_PROMPT
 from src.schemas import CATEGORIES, TicketAnalysis
 from src.tools import (
@@ -129,6 +130,12 @@ def run_offline() -> bool:
         )
     )
     checks.append(("Placeholder keys are rejected", not is_valid_key("AQ.your_key_here")))
+    checks.append(
+        (
+            "403 error explains API enabling",
+            "Enable 'Generative Language API'" in friendly_error(Exception("403 PERMISSION_DENIED")),
+        )
+    )
 
     print("OFFLINE CHECKS")
     print("-" * 62)
@@ -195,8 +202,7 @@ def main() -> None:
         try:
             ok = run_online(include_agent=args.agent)
         except Exception as error:
-            print(f"Online test failed: {error}")
-            print("Check that your AQ. key is active, unrestricted to the Gemini API, and from the same project as AI Studio.")
+            print(f"Online test failed: {friendly_error(error)}")
             ok = False
     else:
         print("No GOOGLE_API_KEY found - running offline checks only.")
