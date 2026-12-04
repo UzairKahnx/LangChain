@@ -65,7 +65,7 @@ never share a model. You can also configure it the Streamlit way:
 - deployed app: add `GOOGLE_API_KEY` to `.streamlit/secrets.toml` (git-ignored)
 
 The sidebar shows which source is active and can remove a session key. To use an
-older model, put `GEMINI_MODEL=gemini-2.5-flash-lite` in `.env`. Both new `AQ.`
+another model, put `GEMINI_MODEL=gemini-3.8-flash` or `gemini-4-hydrogen` in `.env`. Deprecated 2.5 names are auto-upgraded to `gemini-3.5-flash-lite`. Both new `AQ.`
 authorization keys and older `AIza` keys are accepted; a duplicated paste is
 repaired automatically.
 
@@ -94,7 +94,7 @@ Batch Test tab shows the same structured results inside the app.
 
 - **401 / `ACCESS_TOKEN_TYPE_UNSUPPORTED`** — the key is invalid, pasted twice, or from another project. Paste a fresh full `AQ.` or `AIza` key.
 - **403 / `PERMISSION_DENIED`** — enable **Generative Language API** for that key's Google Cloud project, or create the key from AI Studio inside the project where the API is enabled. Check key restrictions. If the API is already enabled and calls still fail while the AI Studio playground works, this is a known account/project-level restriction — request a manual review from Google at https://discuss.ai.google.dev/c/gemini-api/.
-- **404 / model not found** — set `GEMINI_MODEL=gemini-3.8-flash` in `.env`.
+- **404 / model not found** — `gemini-2.5-flash` is deprecated for new projects. Use `GEMINI_MODEL=gemini-3.5-flash-lite` (default) or `gemini-3.8-flash`.
 
 The app converts these provider errors into the same actionable messages.
 
