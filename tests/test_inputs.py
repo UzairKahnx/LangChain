@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pydantic import ValidationError
 
-from src.config import api_key, has_api_key, is_valid_key, normalize_key
+from src.config import DEPRECATED_MODELS, api_key, has_api_key, is_valid_key, normalize_key
 from src.errors import friendly_error
 from src.prompts import CATEGORY_HANDLERS, TRIAGE_PROMPT
 from src.schemas import CATEGORIES, TicketAnalysis
@@ -130,6 +130,12 @@ def run_offline() -> bool:
         )
     )
     checks.append(("Placeholder keys are rejected", not is_valid_key("AQ.your_key_here")))
+    checks.append(
+        (
+            "Deprecated 2.5 model is upgraded",
+            DEPRECATED_MODELS["gemini-2.5-flash"] == "gemini-3.5-flash-lite",
+        )
+    )
     checks.append(
         (
             "403 error explains API enabling",
