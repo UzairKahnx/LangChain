@@ -2,9 +2,8 @@
 
 Run with:  streamlit run app.py
 
-Each visitor enters their own Gemini key on the first screen. The key is kept
-only in that browser session (or read from a local .env for the developer), and
-is never written to the repository.
+The key is configured in the sidebar (or via .env / .streamlit/secrets.toml).
+The dashboard is always available; only model calls need a key.
 """
 
 from __future__ import annotations
@@ -17,9 +16,10 @@ import streamlit as st
 from src.agent import clear_agent_cache, get_agent, used_tools
 from src.chains import batch_analyze, clear_chain_cache, explain
 from src.config import (
+    api_key,
     clear_model_cache,
-    has_api_key,
     is_valid_key,
+    key_source,
     model_name,
     normalize_key,
 )
@@ -48,46 +48,77 @@ def reset_caches() -> None:
     clear_agent_cache()
 
 
-# ---------------------------------------------------------------------------
-# FIRST SCREEN: every user supplies their own key before seeing the dashboard
-# ---------------------------------------------------------------------------
-if not has_api_key():
-    st.title("🔑 Connect your Gemini API key")
-    st.write(
-        "CampusAssist runs with **your own** free Google AI Studio key. "
-        "Paste it below to unlock the support dashboard."
-    )
-    with st.container(border=True):
-        st.markdown(
-            "1. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in.\n"
-            "2. Choose **Get API key** → **Create API key** (free tier is enough).\n"
-            "3. Copy the full key (new keys start with `AQ.`, older ones with `AIza`) "
-            "and paste it into the box below."
-        )
-        entered_key = st.text_input(
-            "Your Gemini API key",
-            type="password",
-            key="gate_key",
-            placeholder="AQ.... or AIza...",
-            help="Both AQ. and AIza keys are accepted. Used only in this browser session.",
-        )
-        if st.button("Continue to dashboard", type="primary", use_container_width=True):
-            candidate = normalize_key(entered_key)
-            if is_valid_key(candidate):
-                st.session_state.api_key = candidate
-                if candidate != (entered_key or "").strip():
-                    st.toast("Removed an accidentally duplicated copy of the key.")
-                reset_caches()
-                st.rerun()
-            else:
-                st.warning("Please paste a valid Gemini key (AQ. or AIza format).")
-    st.caption(
-        "Your key stays in this session only. It is never saved to a file, "
-        "logged, or uploaded to GitHub."
-    )
-    st.stop()
+key = api_key()
+source = key_source()
 
-key = st.session_state.api_key
+SOURCE_LABELS = {
+    "session": "this session (sidebar)",
+    "secrets": "Streamlit secrets",
+    "env": "local .env file",
+}
+
+with st.sidebar:
+    st.title("🎓 CampusAssist")
+    st.caption("Northbridge University student support desk (demo)")
+    st.divider()
+
+    st.subheader("🔑 API key")
+    st.caption("Use your own free Gemini key (`AQ.` or `AIza`). It is kept in this browser session only.")
+    typed_key = st.text_input(
+        "Gemini API key",
+        type="password",
+        key="sidebar_key_input",
+        placeholder="AQ.... or AIza...",
+    )
+    if st.button("Apply key", use_container_width=True):
+        candidate = normalize_key(typed_key)
+        if is_valid_key(candidate):
+            st.session_state.api_key = candidate
+            if candidate != (typed_key or "").strip():
+                st.toast("Removed an accidentally duplicated copy of the key.")
+            reset_caches()
+            st.rerun()
+        else:
+            st.warning("Enter a valid key starting with AQ. or AIza.")
+
+    if source:
+        st.success(f"Active key: {SOURCE_LABELS.get(source, source)}")
+    else:
+        st.info("No key set. Paste one above to run the chains.")
+    if source == "session":
+        if st.button("Remove session key", use_container_width=True):
+            st.session_state.api_key = None
+            st.session_state.chat_messages = []
+            st.session_state.last_result = None
+            reset_caches()
+            st.rerun()
+
+    st.divider()
+    st.subheader("Settings")
+    st.write(f"Model: `{model_name()}`")
+    st.write(f"Chat thread: `{st.session_state.thread_id}`")
+    if st.button("Reset conversation", use_container_width=True):
+        st.session_state.chat_messages = []
+        st.session_state.thread_id = f"campus-{uuid.uuid4().hex[:8]}"
+        st.session_state.last_result = None
+        st.success("Conversation and thread reset.")
+        st.rerun()
+    st.divider()
+    st.caption("Keys are never written to the repository.")
+
+
+def require_key() -> bool:
+    if not key:
+        st.warning("Add your Gemini key in the sidebar under **API key** to run this.", icon="🔑")
+        return False
+    return True
+
+
+st.title("CampusAssist — University Student Support Desk")
+st.write(
+    "Triage a student ticket, route it to the right university office, then ask "
+    "the tool-using agent about synthetic student records."
+)
 
 SAMPLE_TICKETS = [
     "My card was charged twice for the semester fee. Please reverse it.",
@@ -97,32 +128,6 @@ SAMPLE_TICKETS = [
     "Has my Merit Grant been disbursed yet?",
     "What time does the university library open on Sundays?",
 ]
-
-with st.sidebar:
-    st.title("🎓 CampusAssist")
-    st.caption("Northbridge University student support desk (demo)")
-    st.divider()
-    st.subheader("Settings")
-    st.write(f"Model: `{model_name()}`")
-    st.write(
-        "Key source: "
-        + ("✅ this session" if st.session_state.api_key else "✅ local .env file")
-    )
-    st.write(f"Chat thread: `{st.session_state.thread_id}`")
-    if st.button("Change API key"):
-        st.session_state.api_key = None
-        st.session_state.chat_messages = []
-        st.session_state.last_result = None
-        reset_caches()
-        st.rerun()
-    st.divider()
-    st.caption("Credentials are never written to the repository.")
-
-st.title("CampusAssist — University Student Support Desk")
-st.write(
-    "Triage a student ticket, route it to the right university office, then ask "
-    "the tool-using agent about synthetic student records."
-)
 
 triage_tab, chat_tab, batch_tab, about_tab = st.tabs(
     ["🎫 Ticket Triage", "💬 Agent Chat", "🧪 Batch Test", "ℹ️ How it works"]
@@ -138,7 +143,7 @@ with triage_tab:
     if st.button("Analyse & route", type="primary"):
         if not ticket.strip():
             st.warning("Please type a student message first.")
-        else:
+        elif require_key():
             st.session_state.last_result = None
             with st.spinner("Triaging, retrieving policy note and routing..."):
                 try:
@@ -173,21 +178,22 @@ with chat_tab:
         st.session_state.chat_messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.write(prompt)
-        with st.spinner("CampusAssist is working..."):
-            try:
-                response = get_agent(key=key).invoke(
-                    {"messages": [("user", prompt)]},
-                    config={"configurable": {"thread_id": st.session_state.thread_id}},
-                )
-                reply = response["messages"][-1].content
-                tools = used_tools(response)
-                st.session_state.chat_messages.append({"role": "assistant", "content": reply})
-                with st.chat_message("assistant"):
-                    st.write(reply)
-                    if tools:
-                        st.caption("Tools used: " + ", ".join(dict.fromkeys(tools)))
-            except Exception as error:
-                st.error(f"Agent error: {friendly_error(error)}")
+        if require_key():
+            with st.spinner("CampusAssist is working..."):
+                try:
+                    response = get_agent(key=key).invoke(
+                        {"messages": [("user", prompt)]},
+                        config={"configurable": {"thread_id": st.session_state.thread_id}},
+                    )
+                    reply = response["messages"][-1].content
+                    tools = used_tools(response)
+                    st.session_state.chat_messages.append({"role": "assistant", "content": reply})
+                    with st.chat_message("assistant"):
+                        st.write(reply)
+                        if tools:
+                            st.caption("Tools used: " + ", ".join(dict.fromkeys(tools)))
+                except Exception as error:
+                    st.error(f"Agent error: {friendly_error(error)}")
 
 with batch_tab:
     st.subheader("Batch test with .batch()")
@@ -200,7 +206,7 @@ with batch_tab:
     if st.button("Run batch test", type="primary"):
         if not selected:
             st.warning("Select at least one ticket.")
-        else:
+        elif require_key():
             with st.spinner("Analysing tickets in parallel..."):
                 try:
                     analyses = batch_analyze(selected, key=key)
