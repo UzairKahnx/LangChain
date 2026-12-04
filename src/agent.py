@@ -8,6 +8,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 from .config import api_key, clear_model_cache, get_model
 from .prompts import AGENT_SYSTEM_PROMPT
+from .text import to_text
 from .tools import TOOLS
 
 try:  # LangChain 1.x / current API
@@ -49,6 +50,11 @@ def get_agent(key: str | None = None):
             state_modifier=AGENT_SYSTEM_PROMPT,
             checkpointer=memory,
         )
+
+
+def last_agent_text(result: dict) -> str:
+    """Return the agent's final answer as clean text, not raw content blocks."""
+    return to_text(result["messages"][-1].content)
 
 
 def used_tools(result: dict) -> list[str]:
