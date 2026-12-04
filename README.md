@@ -1,7 +1,5 @@
 # CampusAssist — LangChain University Student Support Desk
 
-![Key-entry screen](screenshots/api_key_gate.png)
-
 ![Streamlit dashboard](screenshots/streamlit_app.png)
 
 A Streamlit application that triages university support tickets, routes them to a
@@ -55,20 +53,21 @@ system.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env
-# Put your free key from https://aistudio.google.com/apikey into .env
 streamlit run app.py
 ```
 
-The app opens at `http://localhost:8501`. The **first screen asks each visitor
-to paste their own Gemini key**; after clicking **Continue to dashboard** the
-full dashboard appears. Keys are held per browser session (never written to
-disk) and cached chains are isolated per key, so different users never share a
-model. A developer can skip the gate by putting `GOOGLE_API_KEY` in a local
-`.env`. Use **Change API key** in the sidebar to return to the key screen. To
-use the older free model, add `GEMINI_MODEL=gemini-2.0-flash` to `.env`. Both
-new `AQ.` authorization keys and older `AIza` keys are accepted; an accidentally
-duplicated paste is repaired automatically.
+The dashboard opens immediately at `http://localhost:8501`. Enter your free
+Gemini key in the **sidebar → 🔑 API key** and click **Apply key**. The key is
+held only in that browser session; cached chains are isolated per key so users
+never share a model. You can also configure it the Streamlit way:
+
+- local `.env`: copy `.env.example` to `.env` and set `GOOGLE_API_KEY=...`
+- deployed app: add `GOOGLE_API_KEY` to `.streamlit/secrets.toml` (git-ignored)
+
+The sidebar shows which source is active and can remove a session key. To use an
+older model, put `GEMINI_MODEL=gemini-2.5-flash-lite` in `.env`. Both new `AQ.`
+authorization keys and older `AIza` keys are accepted; a duplicated paste is
+repaired automatically.
 
 ## Testing
 
