@@ -16,7 +16,13 @@ import streamlit as st
 
 from src.agent import clear_agent_cache, get_agent, used_tools
 from src.chains import batch_analyze, clear_chain_cache, explain
-from src.config import clear_model_cache, has_api_key, is_valid_key, model_name
+from src.config import (
+    clear_model_cache,
+    has_api_key,
+    is_valid_key,
+    model_name,
+    normalize_key,
+)
 
 st.set_page_config(
     page_title="CampusAssist - University Support Desk",
@@ -54,23 +60,26 @@ if not has_api_key():
         st.markdown(
             "1. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in.\n"
             "2. Choose **Get API key** → **Create API key** (free tier is enough).\n"
-            "3. Copy the key and paste it into the box below."
+            "3. Copy the full key (new keys start with `AQ.`, older ones with `AIza`) "
+            "and paste it into the box below."
         )
         entered_key = st.text_input(
             "Your Gemini API key",
             type="password",
             key="gate_key",
-            placeholder="AIza...",
-            help="The key is used only in this browser session.",
+            placeholder="AQ.... or AIza...",
+            help="Both AQ. and AIza keys are accepted. Used only in this browser session.",
         )
         if st.button("Continue to dashboard", type="primary", use_container_width=True):
-            candidate = entered_key.strip() if entered_key else ""
+            candidate = normalize_key(entered_key)
             if is_valid_key(candidate):
                 st.session_state.api_key = candidate
+                if candidate != (entered_key or "").strip():
+                    st.toast("Removed an accidentally duplicated copy of the key.")
                 reset_caches()
                 st.rerun()
             else:
-                st.warning("Please paste a valid API key first (not the .env.example placeholder).")
+                st.warning("Please paste a valid Gemini key (AQ. or AIza format).")
     st.caption(
         "Your key stays in this session only. It is never saved to a file, "
         "logged, or uploaded to GitHub."
