@@ -45,7 +45,7 @@ def is_valid_key(raw: str | None) -> bool:
     lowered = key.lower()
     if lowered.startswith("your_") or "your_key" in lowered or lowered.startswith("<"):
         return False
-    return key.startswith("AQ.") or key.startswith("AIza") or len(key) >= 30
+    return key.startswith("AQ.") or key.startswith("AIza")
 
 
 def api_key() -> str | None:
