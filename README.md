@@ -91,6 +91,14 @@ Batch Test tab shows the same structured results inside the app.
 - *"What is my STU-1002 balance?"* → the agent calls `get_fee_status` instead of
   guessing, and ends with the informational-only disclaimer.
 
+## Troubleshooting
+
+- **401 / `ACCESS_TOKEN_TYPE_UNSUPPORTED`** — the key is invalid, pasted twice, or from another project. Paste a fresh full `AQ.` or `AIza` key.
+- **403 / `PERMISSION_DENIED`** — enable **Generative Language API** for that key's Google Cloud project, or create the key from AI Studio inside the project where the API is enabled. Check key restrictions.
+- **404 / model not found** — set `GEMINI_MODEL=gemini-3.8-flash` in `.env`.
+
+The app converts these provider errors into the same actionable messages.
+
 ## Repository hygiene
 
 `.env`, `.venv/`, caches, course reference files and the `submission/` folder
