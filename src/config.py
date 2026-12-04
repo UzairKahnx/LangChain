@@ -13,7 +13,16 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+
+# Old names in an existing .env must not break the app: 2.5 Flash is deprecated
+# and new projects receive 404 for it. Route those names to current models.
+DEPRECATED_MODELS = {
+    "gemini-2.5-flash": "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
+    "gemini-2.0-flash": "gemini-3.5-flash-lite",
+    "gemini-2.0-flash-lite": "gemini-3.5-flash-lite",
+}
 
 
 def normalize_key(raw: str | None) -> str | None:
@@ -105,7 +114,8 @@ def set_api_key(key: str) -> None:
 
 
 def model_name() -> str:
-    return os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    configured = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip()
+    return DEPRECATED_MODELS.get(configured, configured)
 
 
 def clear_model_cache() -> None:
@@ -129,9 +139,6 @@ def get_model(temperature: float = 0.3, key: str | None = None):
             "enter it on the first Streamlit screen."
         )
 
-    # gemini-2.5 models use fixed sampling defaults; passing temperature only
-    # produces a warning and is ignored by the API.
-    options = {"model": model_name(), "google_api_key": key}
-    if not model_name().startswith("gemini-2.5"):
-        options["temperature"] = temperature
-    return ChatGoogleGenerativeAI(**options)
+    # Current Gemini models use fixed sampling defaults; passing temperature
+    # only produces a warning and is ignored by the API.
+    return ChatGoogleGenerativeAI(model=model_name(), google_api_key=key)
