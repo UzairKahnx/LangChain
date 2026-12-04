@@ -6,7 +6,7 @@ from functools import lru_cache
 
 from langgraph.checkpoint.memory import MemorySaver
 
-from .config import clear_model_cache, get_model
+from .config import api_key, clear_model_cache, get_model
 from .prompts import AGENT_SYSTEM_PROMPT
 from .tools import TOOLS
 
@@ -21,9 +21,10 @@ except ImportError:  # Older LangGraph-only installations
 
 
 @lru_cache(maxsize=None)
-def get_agent():
-    """Create (once) a tool-using agent with an in-memory checkpointer."""
-    model = get_model(0.3)
+def get_agent(key: str | None = None):
+    """Create (once per key) a tool-using agent with an in-memory checkpointer."""
+    key = key or api_key()
+    model = get_model(0.3, key)
     memory = MemorySaver()
 
     if _MODERN_API:
