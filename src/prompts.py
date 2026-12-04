@@ -33,7 +33,7 @@ TRIAGE_PROMPT = ChatPromptTemplate.from_messages(
             "Additional context from student, if any: {context}",
         ),
     ]
-)
+).partial(context="None")
 
 
 def _handler(system: str) -> ChatPromptTemplate:
