@@ -1,6 +1,10 @@
 """Streamlit dashboard for CampusAssist, the university student support desk.
 
 Run with:  streamlit run app.py
+
+Each visitor enters their own Gemini key on the first screen. The key is kept
+only in that browser session (or read from a local .env for the developer), and
+is never written to the repository.
 """
 
 from __future__ import annotations
@@ -10,14 +14,9 @@ import uuid
 import pandas as pd
 import streamlit as st
 
-from src.agent import get_agent, used_tools
-from src.chains import batch_analyze, explain
-from src.config import (
-    clear_model_cache,
-    has_api_key,
-    model_name,
-    set_api_key,
-)
+from src.agent import clear_agent_cache, get_agent, used_tools
+from src.chains import batch_analyze, clear_chain_cache, explain
+from src.config import clear_model_cache, has_api_key, model_name
 
 st.set_page_config(
     page_title="CampusAssist - University Support Desk",
@@ -25,12 +24,59 @@ st.set_page_config(
     layout="wide",
 )
 
+if "api_key" not in st.session_state:
+    st.session_state.api_key = None
 if "thread_id" not in st.session_state:
     st.session_state.thread_id = f"campus-{uuid.uuid4().hex[:8]}"
 if "chat_messages" not in st.session_state:
     st.session_state.chat_messages = []
 if "last_result" not in st.session_state:
     st.session_state.last_result = None
+
+
+def reset_caches() -> None:
+    """Forget model/chains/agent built with a previous key."""
+    clear_model_cache()
+    clear_chain_cache()
+    clear_agent_cache()
+
+
+# ---------------------------------------------------------------------------
+# FIRST SCREEN: every user supplies their own key before seeing the dashboard
+# ---------------------------------------------------------------------------
+if not has_api_key():
+    st.title("🔑 Connect your Gemini API key")
+    st.write(
+        "CampusAssist runs with **your own** free Google AI Studio key. "
+        "Paste it below to unlock the support dashboard."
+    )
+    with st.container(border=True):
+        st.markdown(
+            "1. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in.\n"
+            "2. Choose **Get API key** → **Create API key** (free tier is enough).\n"
+            "3. Copy the key and paste it into the box below."
+        )
+        entered_key = st.text_input(
+            "Your Gemini API key",
+            type="password",
+            key="gate_key",
+            placeholder="AIza...",
+            help="The key is used only in this browser session.",
+        )
+        if st.button("Continue to dashboard", type="primary", use_container_width=True):
+            if entered_key and entered_key.strip():
+                st.session_state.api_key = entered_key.strip()
+                reset_caches()
+                st.rerun()
+            else:
+                st.warning("Please paste your API key first.")
+    st.caption(
+        "Your key stays in this session only. It is never saved to a file, "
+        "logged, or uploaded to GitHub."
+    )
+    st.stop()
+
+key = st.session_state.api_key
 
 SAMPLE_TICKETS = [
     "My card was charged twice for the semester fee. Please reverse it.",
@@ -47,32 +93,17 @@ with st.sidebar:
     st.divider()
     st.subheader("Settings")
     st.write(f"Model: `{model_name()}`")
-    st.write("Key status: " + ("✅ configured" if has_api_key() else "⚠️ not configured"))
-
-    entered_key = st.text_input(
-        "Google AI Studio key",
-        type="password",
-        help="Used for this session only. You can also put GOOGLE_API_KEY in a local .env file.",
+    st.write(
+        "Key source: "
+        + ("✅ this session" if st.session_state.api_key else "✅ local .env file")
     )
-    if entered_key:
-        set_api_key(entered_key)
-        clear_model_cache()
-        from src.agent import clear_agent_cache
-        from src.chains import clear_chain_cache
-
-        clear_chain_cache()
-        clear_agent_cache()
-        st.success("Key applied for this session.")
-        st.rerun()
-
     st.write(f"Chat thread: `{st.session_state.thread_id}`")
-    if st.button("Reset conversation"):
+    if st.button("Change API key"):
+        st.session_state.api_key = None
         st.session_state.chat_messages = []
-        st.session_state.thread_id = f"campus-{uuid.uuid4().hex[:8]}"
         st.session_state.last_result = None
-        st.success("Conversation and thread reset.")
+        reset_caches()
         st.rerun()
-
     st.divider()
     st.caption("Credentials are never written to the repository.")
 
@@ -81,14 +112,6 @@ st.write(
     "Triage a student ticket, route it to the right university office, then ask "
     "the tool-using agent about synthetic student records."
 )
-
-if not has_api_key():
-    st.warning(
-        "Set `GOOGLE_API_KEY` in a local `.env` file (copy `.env.example`) or paste a "
-        "free Google AI Studio key in the sidebar to run the chains.",
-        icon="⚠️",
-    )
-    st.stop()
 
 triage_tab, chat_tab, batch_tab, about_tab = st.tabs(
     ["🎫 Ticket Triage", "💬 Agent Chat", "🧪 Batch Test", "ℹ️ How it works"]
@@ -107,7 +130,7 @@ with triage_tab:
         else:
             with st.spinner("Triaging, retrieving policy note and routing..."):
                 try:
-                    st.session_state.last_result = explain(ticket.strip())
+                    st.session_state.last_result = explain(ticket.strip(), key=key)
                 except Exception as error:
                     st.error(f"Could not process the ticket: {error}")
 
@@ -140,7 +163,7 @@ with chat_tab:
             st.write(prompt)
         with st.spinner("CampusAssist is working..."):
             try:
-                response = get_agent().invoke(
+                response = get_agent(key=key).invoke(
                     {"messages": [("user", prompt)]},
                     config={"configurable": {"thread_id": st.session_state.thread_id}},
                 )
@@ -168,7 +191,7 @@ with batch_tab:
         else:
             with st.spinner("Analysing tickets in parallel..."):
                 try:
-                    analyses = batch_analyze(selected)
+                    analyses = batch_analyze(selected, key=key)
                 except Exception as error:
                     st.error(f"Batch run failed: {error}")
                 else:
