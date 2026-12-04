@@ -1,0 +1,59 @@
+"""Environment configuration and lazy model construction.
+
+The model is created only when it is first needed, so schemas, prompts and
+synthetic-data tools can be imported and tested without an API key.
+"""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DEFAULT_MODEL = "gemini-2.5-flash"
+
+
+def api_key() -> str | None:
+    """Return the configured Google AI Studio key, if any."""
+    return os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+
+
+def has_api_key() -> bool:
+    return bool(api_key())
+
+
+def set_api_key(key: str) -> None:
+    """Set a key for the current process only (used by the Streamlit sidebar)."""
+    os.environ["GOOGLE_API_KEY"] = key.strip()
+
+
+def model_name() -> str:
+    return os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+
+
+def clear_model_cache() -> None:
+    """Forget cached models after a key or model change."""
+    get_model.cache_clear()
+
+
+@lru_cache(maxsize=None)
+def get_model(temperature: float = 0.3):
+    """Build a ChatGoogleGenerativeAI instance (or raise a clear setup error)."""
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    key = api_key()
+    if not key:
+        raise RuntimeError(
+            "GOOGLE_API_KEY is not set. Copy .env.example to .env and paste a free "
+            "key from https://aistudio.google.com/apikey, or enter it in the "
+            "Streamlit sidebar."
+        )
+
+    return ChatGoogleGenerativeAI(
+        model=model_name(),
+        temperature=temperature,
+        google_api_key=key,
+    )
