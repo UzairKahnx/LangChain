@@ -56,9 +56,13 @@ Copy-Item .env.example .env
 streamlit run app.py
 ```
 
-The app opens at `http://localhost:8501`. If no key is configured, paste one in
-the sidebar (session only) or set `GOOGLE_API_KEY` in `.env`. To use the older
-free model, add `GEMINI_MODEL=gemini-2.0-flash` to `.env`.
+The app opens at `http://localhost:8501`. The **first screen asks each visitor
+to paste their own Gemini key**; after clicking **Continue to dashboard** the
+full dashboard appears. Keys are held per browser session (never written to
+disk) and cached chains are isolated per key, so different users never share a
+model. A developer can skip the gate by putting `GOOGLE_API_KEY` in a local
+`.env`. Use **Change API key** in the sidebar to return to the key screen. To
+use the older free model, add `GEMINI_MODEL=gemini-2.0-flash` to `.env`.
 
 ## Testing
 
