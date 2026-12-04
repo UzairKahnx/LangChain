@@ -48,19 +48,40 @@ def is_valid_key(raw: str | None) -> bool:
     return key.startswith("AQ.") or key.startswith("AIza")
 
 
-def api_key() -> str | None:
-    """Return the current user's key (Streamlit session first, then .env)."""
+def _streamlit_keys() -> tuple[str | None, str | None]:
+    """Return (session key, Streamlit secrets key) when inside Streamlit."""
     try:
         import streamlit as st
         from streamlit.runtime import Runtime
 
-        if Runtime.exists():
-            session_key = st.session_state.get("api_key")
-            if is_valid_key(session_key):
-                return normalize_key(session_key)
+        if not Runtime.exists():
+            return None, None
+        session_key = st.session_state.get("api_key")
+        secrets_key = st.secrets.get("GOOGLE_API_KEY") or st.secrets.get("GEMINI_API_KEY")
+        return session_key, secrets_key
     except Exception:
-        # Not running inside Streamlit (tests and scripts) - fall back to env.
-        pass
+        return None, None
+
+
+def key_source() -> str | None:
+    """Where the active key came from: session, secrets, env, or nothing."""
+    session_key, secrets_key = _streamlit_keys()
+    if is_valid_key(session_key):
+        return "session"
+    if is_valid_key(secrets_key):
+        return "secrets"
+    env_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+    if is_valid_key(env_key):
+        return "env"
+    return None
+
+
+def api_key() -> str | None:
+    """Return the active key: session, then Streamlit secrets, then .env."""
+    session_key, secrets_key = _streamlit_keys()
+    for candidate in (session_key, secrets_key):
+        if is_valid_key(candidate):
+            return normalize_key(candidate)
     env_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
     return normalize_key(env_key) if is_valid_key(env_key) else None
 
