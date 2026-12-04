@@ -1,5 +1,7 @@
 # CampusAssist — LangChain University Student Support Desk
 
+![Key-entry screen](screenshots/api_key_gate.png)
+
 A Streamlit application that triages university support tickets, routes them to a
 specialist prompt, and answers record questions through a tool-using LangGraph
 agent with conversation memory. Built by customising the class notebook's
