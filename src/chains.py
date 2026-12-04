@@ -1,4 +1,8 @@
-"""LCEL chains: classification, structured analysis, parallel work and routing."""
+"""LCEL chains: classification, structured analysis, parallel work and routing.
+
+Every factory accepts an optional API key so cached chains stay isolated per
+Streamlit user session.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +17,7 @@ from langchain_core.runnables import (
     RunnablePassthrough,
 )
 
-from .config import clear_model_cache, get_model
+from .config import api_key, clear_model_cache, get_model
 from .prompts import CATEGORY_HANDLERS, DEFAULT_HANDLER_KEY, TRIAGE_PROMPT
 from .schemas import CATEGORIES, TicketAnalysis
 from .tools import policy_hint
@@ -32,27 +36,31 @@ CATEGORY_ONLY_PROMPT = ChatPromptTemplate.from_messages(
 
 
 @lru_cache(maxsize=None)
-def category_chain():
+def category_chain(key: str | None = None):
     """Simple prompt -> model -> parser chain from the class notebook."""
-    return CATEGORY_ONLY_PROMPT | get_model(0.0) | StrOutputParser()
+    key = key or api_key()
+    return CATEGORY_ONLY_PROMPT | get_model(0.0, key) | StrOutputParser()
 
 
 @lru_cache(maxsize=None)
-def triage_chain():
+def triage_chain(key: str | None = None):
     """Structured analysis chain using Pydantic and with_structured_output."""
-    return TRIAGE_PROMPT | get_model(0.0).with_structured_output(TicketAnalysis)
+    key = key or api_key()
+    return TRIAGE_PROMPT | get_model(0.0, key).with_structured_output(TicketAnalysis)
 
 
 @lru_cache(maxsize=None)
-def handler_chain(category: str):
+def handler_chain(category: str, key: str | None = None):
     """Category-specific response chain with its own customised prompt."""
+    key = key or api_key()
     prompt = CATEGORY_HANDLERS.get(category, CATEGORY_HANDLERS[DEFAULT_HANDLER_KEY])
-    return prompt | get_model(0.3) | StrOutputParser()
+    return prompt | get_model(0.3, key) | StrOutputParser()
 
 
 @lru_cache(maxsize=None)
-def routing_branch():
+def routing_branch(key: str | None = None):
     """Send each ticket to the matching handler, with an 'Other' fallback."""
+    key = key or api_key()
     branches = []
     for category in CATEGORIES:
         if category == DEFAULT_HANDLER_KEY:
@@ -61,27 +69,28 @@ def routing_branch():
             (
                 lambda state, chosen=category: state["category"] == chosen,
                 RunnableLambda(
-                    lambda state, chosen=category: handler_chain(chosen).invoke(state)
+                    lambda state, chosen=category: handler_chain(chosen, key).invoke(state)
                 ),
             )
         )
     fallback = RunnableLambda(
-        lambda state: handler_chain(DEFAULT_HANDLER_KEY).invoke(state)
+        lambda state: handler_chain(DEFAULT_HANDLER_KEY, key).invoke(state)
     )
     return RunnableBranch(*branches, fallback)
 
 
 @lru_cache(maxsize=None)
-def explain_chain():
+def explain_chain(key: str | None = None):
     """Full pipeline: parallel triage + policy note, then conditional routing."""
+    key = key or api_key()
     prepared = RunnableParallel(
-        analysis=triage_chain(),
+        analysis=triage_chain(key),
         ticket_content=RunnablePassthrough(),
         policy_note=RunnableLambda(policy_hint),
     )
 
     def attach_routed_response(state: dict) -> dict:
-        response = routing_branch().invoke(
+        response = routing_branch(key).invoke(
             {
                 "category": state["analysis"].category,
                 "ticket_content": state["ticket_content"],
@@ -95,14 +104,14 @@ def explain_chain():
     return prepared | RunnableLambda(attach_routed_response)
 
 
-def explain(ticket: str) -> dict:
+def explain(ticket: str, key: str | None = None) -> dict:
     """Return analysis, policy note and routed answer for one ticket."""
-    return explain_chain().invoke(ticket)
+    return explain_chain(key).invoke(ticket)
 
 
-def batch_analyze(tickets: list[str]) -> list[TicketAnalysis]:
+def batch_analyze(tickets: list[str], key: str | None = None) -> list[TicketAnalysis]:
     """Run the structured analysis chain over many inputs in parallel."""
-    return triage_chain().batch(tickets, config={"max_concurrency": 4})
+    return triage_chain(key).batch(tickets, config={"max_concurrency": 4})
 
 
 def clear_chain_cache() -> None:
