@@ -13,7 +13,7 @@ import uuid
 import pandas as pd
 import streamlit as st
 
-from src.agent import clear_agent_cache, get_agent, used_tools
+from src.agent import clear_agent_cache, get_agent, last_agent_text, used_tools
 from src.chains import batch_analyze, clear_chain_cache, explain
 from src.config import (
     api_key,
@@ -185,7 +185,7 @@ with chat_tab:
                         {"messages": [("user", prompt)]},
                         config={"configurable": {"thread_id": st.session_state.thread_id}},
                     )
-                    reply = response["messages"][-1].content
+                    reply = last_agent_text(response)
                     tools = used_tools(response)
                     st.session_state.chat_messages.append({"role": "assistant", "content": reply})
                     with st.chat_message("assistant"):
