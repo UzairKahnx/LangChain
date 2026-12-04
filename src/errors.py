@@ -13,7 +13,9 @@ def friendly_error(error: Exception) -> str:
             "Permission denied (403): this key's project cannot use the Generative "
             "Language API. Enable 'Generative Language API' for that project in the "
             "Google Cloud console, or create a new key from AI Studio inside the "
-            "project where the API is enabled. Also check the key's API restrictions."
+            "project where the API is enabled. Also check the key's API restrictions. "
+            "If all of that is correct and it still fails, the account/project needs "
+            "Google's manual review (known 403 ACCESS_DENIED issue)."
         )
     if "401" in text or "UNAUTHENTICATED" in upper:
         return (
