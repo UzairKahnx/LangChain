@@ -94,7 +94,7 @@ Batch Test tab shows the same structured results inside the app.
 ## Troubleshooting
 
 - **401 / `ACCESS_TOKEN_TYPE_UNSUPPORTED`** — the key is invalid, pasted twice, or from another project. Paste a fresh full `AQ.` or `AIza` key.
-- **403 / `PERMISSION_DENIED`** — enable **Generative Language API** for that key's Google Cloud project, or create the key from AI Studio inside the project where the API is enabled. Check key restrictions.
+- **403 / `PERMISSION_DENIED`** — enable **Generative Language API** for that key's Google Cloud project, or create the key from AI Studio inside the project where the API is enabled. Check key restrictions. If the API is already enabled and calls still fail while the AI Studio playground works, this is a known account/project-level restriction — request a manual review from Google at https://discuss.ai.google.dev/c/gemini-api/.
 - **404 / model not found** — set `GEMINI_MODEL=gemini-3.8-flash` in `.env`.
 
 The app converts these provider errors into the same actionable messages.
