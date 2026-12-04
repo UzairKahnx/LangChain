@@ -23,6 +23,7 @@ from src.config import (
     model_name,
     normalize_key,
 )
+from src.errors import friendly_error
 
 st.set_page_config(
     page_title="CampusAssist - University Support Desk",
@@ -143,7 +144,7 @@ with triage_tab:
                 try:
                     st.session_state.last_result = explain(ticket.strip(), key=key)
                 except Exception as error:
-                    st.error(f"Could not process the ticket: {error}")
+                    st.error(f"Could not process the ticket: {friendly_error(error)}")
 
     result = st.session_state.last_result
     if result:
@@ -186,7 +187,7 @@ with chat_tab:
                     if tools:
                         st.caption("Tools used: " + ", ".join(dict.fromkeys(tools)))
             except Exception as error:
-                st.error(f"Agent error: {error}")
+                st.error(f"Agent error: {friendly_error(error)}")
 
 with batch_tab:
     st.subheader("Batch test with .batch()")
@@ -204,7 +205,7 @@ with batch_tab:
                 try:
                     analyses = batch_analyze(selected, key=key)
                 except Exception as error:
-                    st.error(f"Batch run failed: {error}")
+                    st.error(f"Batch run failed: {friendly_error(error)}")
                 else:
                     rows = [
                         {
