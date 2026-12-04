@@ -32,9 +32,9 @@ def api_key() -> str | None:
     """Return the current user's key (Streamlit session first, then .env)."""
     try:
         import streamlit as st
-        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        from streamlit.runtime import Runtime
 
-        if get_script_run_ctx() is not None:
+        if Runtime.exists():
             session_key = st.session_state.get("api_key")
             if is_valid_key(session_key):
                 return session_key.strip()
