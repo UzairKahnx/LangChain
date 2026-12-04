@@ -48,27 +48,37 @@ def is_valid_key(raw: str | None) -> bool:
     return key.startswith("AQ.") or key.startswith("AIza")
 
 
-def _streamlit_keys() -> tuple[str | None, str | None]:
-    """Return (session key, Streamlit secrets key) when inside Streamlit."""
+def _session_key() -> str | None:
+    """Key entered in the current Streamlit browser session."""
     try:
         import streamlit as st
         from streamlit.runtime import Runtime
 
-        if not Runtime.exists():
-            return None, None
-        session_key = st.session_state.get("api_key")
-        secrets_key = st.secrets.get("GOOGLE_API_KEY") or st.secrets.get("GEMINI_API_KEY")
-        return session_key, secrets_key
+        if Runtime.exists():
+            return st.session_state.get("api_key")
     except Exception:
-        return None, None
+        pass
+    return None
+
+
+def _secrets_key() -> str | None:
+    """Key from .streamlit/secrets.toml, if configured."""
+    try:
+        import streamlit as st
+        from streamlit.runtime import Runtime
+
+        if Runtime.exists():
+            return st.secrets.get("GOOGLE_API_KEY") or st.secrets.get("GEMINI_API_KEY")
+    except Exception:
+        pass
+    return None
 
 
 def key_source() -> str | None:
     """Where the active key came from: session, secrets, env, or nothing."""
-    session_key, secrets_key = _streamlit_keys()
-    if is_valid_key(session_key):
+    if is_valid_key(_session_key()):
         return "session"
-    if is_valid_key(secrets_key):
+    if is_valid_key(_secrets_key()):
         return "secrets"
     env_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
     if is_valid_key(env_key):
@@ -78,8 +88,7 @@ def key_source() -> str | None:
 
 def api_key() -> str | None:
     """Return the active key: session, then Streamlit secrets, then .env."""
-    session_key, secrets_key = _streamlit_keys()
-    for candidate in (session_key, secrets_key):
+    for candidate in (_session_key(), _secrets_key()):
         if is_valid_key(candidate):
             return normalize_key(candidate)
     env_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
