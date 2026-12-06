@@ -4,21 +4,52 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from langgraph.checkpoint.memory import MemorySaver
-
 from .config import api_key, clear_model_cache, get_model
 from .prompts import AGENT_SYSTEM_PROMPT
 from .text import to_text
 from .tools import TOOLS
 
-try:  # LangChain 1.x / current API
-    from langchain.agents import create_agent
 
-    _MODERN_API = True
-except ImportError:  # Older LangGraph-only installations
-    from langgraph.prebuilt import create_react_agent
+def _create_agent(model, tools, system_prompt, memory):
+    """Create a tool-using agent, falling back across LangChain versions."""
+    # Modern LangChain API (langchain >= 1.x)
+    try:
+        from langchain.agents import create_agent
 
-    _MODERN_API = False
+        return create_agent(
+            model=model,
+            tools=tools,
+            system_prompt=system_prompt,
+            checkpointer=memory,
+        )
+    except Exception:
+        pass
+
+    # LangGraph prebuilt ReAct agent
+    try:
+        from langgraph.prebuilt import create_react_agent
+
+        try:
+            return create_react_agent(
+                model=model,
+                tools=tools,
+                prompt=system_prompt,
+                checkpointer=memory,
+            )
+        except TypeError:
+            return create_react_agent(
+                model=model,
+                tools=tools,
+                state_modifier=system_prompt,
+                checkpointer=memory,
+            )
+    except Exception:
+        pass
+
+    raise RuntimeError(
+        "Could not create a LangChain/LangGraph agent. Install langchain and "
+        "langgraph-checkpoint and try again."
+    )
 
 
 @lru_cache(maxsize=None)
@@ -26,30 +57,10 @@ def get_agent(key: str | None = None):
     """Create (once per key) a tool-using agent with an in-memory checkpointer."""
     key = key or api_key()
     model = get_model(0.3, key)
+    from langgraph.checkpoint.memory import MemorySaver
+
     memory = MemorySaver()
-
-    if _MODERN_API:
-        return create_agent(
-            model=model,
-            tools=TOOLS,
-            system_prompt=AGENT_SYSTEM_PROMPT,
-            checkpointer=memory,
-        )
-
-    try:
-        return create_react_agent(
-            model=model,
-            tools=TOOLS,
-            prompt=AGENT_SYSTEM_PROMPT,
-            checkpointer=memory,
-        )
-    except TypeError:
-        return create_react_agent(
-            model=model,
-            tools=TOOLS,
-            state_modifier=AGENT_SYSTEM_PROMPT,
-            checkpointer=memory,
-        )
+    return _create_agent(model, TOOLS, AGENT_SYSTEM_PROMPT, memory)
 
 
 def last_agent_text(result: dict) -> str:
