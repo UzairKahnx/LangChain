@@ -56,6 +56,17 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+## 🚀 Live deployment
+
+CampusAssist is deployed on Streamlit Cloud:
+
+**https://langchain-d46n4ukrqkflgkjsmbzv9a.streamlit.app/**
+
+Open the link, paste your free Gemini key (`AQ.` or `AIza`) in the sidebar,
+click **Apply key**, and start triaging university support tickets.
+
+## Local setup
+
 The dashboard opens immediately at `http://localhost:8501`. Enter your free
 Gemini key in the **sidebar → 🔑 API key** and click **Apply key**. The key is
 held only in that browser session; cached chains are isolated per key so users
