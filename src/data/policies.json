@@ -1,0 +1,8 @@
+{
+  "fees": "Fee instalments must be cleared by the published due date. A late fee of 5 per day applies after the due date, capped at 150. A full refund within 14 days of payment is handled by the Bursar's Office; after 14 days, fees are non-refundable except under the published withdrawal policy.",
+  "admissions": "Application decisions are issued by the Admissions Office only. Required documents are transcripts, identity verification and the programme-specific prerequisite evidence. Offer conditions must be met before the stated deadline.",
+  "registration": "Add or drop requests are processed by the Registrar within 5 working days. A course with zero available seats can be joined through the waitlist only. Prerequisites are checked automatically and cannot be waived in chat.",
+  "exams": "The exam timetable is published four weeks before the exam period. Resit forms open after results are released. Grade changes require a formal review request to the Exams Office; chat cannot reveal or alter grades.",
+  "hostel": "Room allocation requests are handled by the Hostel Warden. Maintenance issues require a work order. Hostel dues must be cleared before checkout or room-change requests are processed.",
+  "scholarships": "Scholarships are awarded by the Scholarships Committee. Eligibility requires a minimum attendance of 80 percent and a passing GPA. Disbursement dates are published each term and cannot be accelerated through chat."
+}
